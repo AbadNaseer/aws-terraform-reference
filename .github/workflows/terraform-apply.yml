@@ -1,0 +1,60 @@
+name: terraform-apply
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.tf'
+      - '**.tfvars'
+      - '.github/workflows/terraform-*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-apply-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: '1.9.5'
+  WORKING_DIR: example
+
+jobs:
+  apply:
+    name: terraform apply
+    runs-on: ubuntu-latest
+    # Only run if an apply role is configured. See README for setup.
+    if: ${{ vars.AWS_APPLY_ROLE_ARN != '' }}
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gh-actions-apply-${{ github.run_id }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: terraform init
+        working-directory: ${{ env.WORKING_DIR }}
+        run: terraform init
+
+      - name: terraform plan
+        working-directory: ${{ env.WORKING_DIR }}
+        run: terraform plan -out=tfplan -input=false
+
+      - name: terraform apply
+        working-directory: ${{ env.WORKING_DIR }}
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: outputs
+        if: always()
+        working-directory: ${{ env.WORKING_DIR }}
+        run: terraform output -json | jq 'with_entries(select(.value.sensitive | not))'

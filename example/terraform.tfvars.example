@@ -1,0 +1,27 @@
+# Copy to terraform.tfvars and fill in.
+
+region      = "us-east-1"
+project     = "reference"
+environment = "dev"
+
+# AZs must match the region, and must be exactly 3.
+azs = ["us-east-1a", "us-east-1b", "us-east-1c"]
+
+vpc_cidr = "10.0.0.0/16"
+
+# ACM certificate for the ALB. Must be in the same region as the ALB.
+# Validate the cert before running terraform apply.
+certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/REPLACE-ME"
+
+# Container image — anything that listens on container_port and returns 200 on /.
+# Default is a public nginx demo image.
+container_image = "nginxdemos/hello:0.4-plain-text"
+container_port  = 8080
+
+# GitHub Actions OIDC — leave empty to skip creating a deploy role.
+github_repositories = []
+# github_repositories = ["YourGitHubUser/your-repo"]
+
+# Email to receive CloudWatch alarm notifications (AWS will send a confirm link).
+alarm_email = null
+# alarm_email = "oncall@example.com"
